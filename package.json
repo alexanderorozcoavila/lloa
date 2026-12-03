@@ -1,6 +1,7 @@
 {
   "name": "lloa-app",
   "version": "1.0.0",
+  "packageManager": "pnpm@12.25.1",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/ui": "~58.1.0",
@@ -8,10 +9,12 @@
     "@supabase/supabase-js": "^2.120.0",
     "expo": "~58.1.1",
     "expo-constants": "~58.0.16",
+    "expo-dev-client": "~58.0.22",
     "expo-device": "~58.0.5",
     "expo-font": "~58.0.12",
     "expo-glass-effect": "~58.0.6",
     "expo-image": "~58.0.19",
+    "expo-image-picker": "~58.0.10",
     "expo-linking": "~58.0.17",
     "expo-router": "~58.0.34",
     "expo-splash-screen": "~58.0.15",
@@ -23,6 +26,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
+    "react-native-css-interop": "0.2.7",
     "react-native-gesture-handler": "~3.3.0",
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",
@@ -33,10 +37,15 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
     "@types/react": "~19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "~58.0.4",
     "supabase": "^3.5.0",
     "tailwindcss": "^3.4.19",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
   },
   "scripts": {
     "start": "expo start",
@@ -44,7 +53,11 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "test:unit": "vitest run tests/unit",
+    "test:rls": "vitest run tests/rls/security.test.ts",
+    "test:e2e": "playwright test",
+    "test": "pnpm run test:unit && pnpm run test:rls && pnpm run test:e2e"
   },
   "private": true
 }

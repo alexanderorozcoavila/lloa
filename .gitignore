@@ -8,6 +8,14 @@ node_modules/
 dist/
 web-build/
 expo-env.d.ts
+.vercel/
+
+# test artifacts
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+coverage/
 
 # Native
 .kotlin/
@@ -30,8 +38,10 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
-.env*.local
+# environment files; keep the documented template trackable
+.env
+.env.*
+!.env.example
 
 # typescript
 *.tsbuildinfo

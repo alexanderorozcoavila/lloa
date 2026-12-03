@@ -1,56 +1,117 @@
-# Welcome to your Expo app 👋
+# LLOA
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+LLOA es una aplicación móvil y web para conectar a estudiantes de Alcoy con alojamientos, comunidad y recursos de apoyo local. Esta versión beta incluye autenticación, anuncios, búsqueda, favoritos, mensajería, visitas, reportes, moderación y solicitudes de interés en el programa de padrinos.
 
-## Get started
+## Stack
 
-1. Install dependencies
+- Expo SDK 58, React Native y React Native Web
+- Expo Router para navegación multiplataforma
+- TypeScript, NativeWind v4 y Zod
+- Supabase: PostgreSQL, Auth, Storage y políticas RLS
+- Vitest para esquemas y seguridad RLS; Playwright para E2E web
 
-   ```bash
-   npm install
-   ```
+## Requisitos
 
-2. Start the app
+- Node.js 20 o posterior
+- pnpm
+- Docker Desktop instalado y en ejecución
 
-   ```bash
-   npx expo start
-   ```
+## Instalación y arranque local
 
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Desde la raíz del repositorio:
 
 ```bash
-npm run reset-project
+pnpm install
+pnpm supabase start
+pnpm supabase status
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+La primera ejecución de `supabase start` descarga los contenedores locales. Copia `.env.example` a `.env.local` y configura únicamente la URL y la clave pública `anon` que muestra `pnpm supabase status`:
 
-### Other setup steps
+```bash
+Copy-Item .env.example .env.local
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+No uses ni copies la clave `service_role` a variables `EXPO_PUBLIC_*`, al cliente móvil ni al repositorio. Después crea la base local desde cero (incluye migraciones y seed):
 
-## Learn more
+```bash
+pnpm supabase db reset
+pnpm expo start --web
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+La aplicación web estará en `http://localhost:8081`.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+### Servicios locales
 
-## Join the community
+- Supabase API: `http://127.0.0.1:54321`
+- Supabase Studio: `http://127.0.0.1:54323`
+- Mailpit (captura local de correos): `http://127.0.0.1:54324`
+- PostgreSQL: `127.0.0.1:54322`
 
-Join our community of developers creating universal apps.
+### Cuenta administradora local
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+El seed crea una cuenta de desarrollo para probar `/admin`:
+
+- Correo: `admin@lloa.local`
+- Contraseña: `LloaAdmin123!`
+
+Estas credenciales son solo para la base local; no las reutilices en ningún entorno publicado. El reset vuelve a cargar esta cuenta y los seis anuncios de prueba de Alcoy.
+
+## Comandos de calidad y pruebas
+
+```bash
+pnpm exec tsc --noEmit
+pnpm exec expo lint
+pnpm test:unit
+pnpm test:rls
+pnpm test:e2e
+pnpm test
+```
+
+Las pruebas RLS requieren Supabase local en ejecución y leen `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_ANON_KEY` de `.env.local` o del entorno. Crean usuarios temporales y los limpian al terminar. Las pruebas E2E levantan Expo Web automáticamente en el puerto 8081; instala Chromium una vez si Playwright lo solicita:
+
+```bash
+pnpm exec playwright install chromium
+```
+
+## Migraciones, backup y reset
+
+Cada cambio de esquema debe tener una migración nueva; no edites migraciones ya aplicadas:
+
+```bash
+pnpm supabase migration new nombre_descriptivo
+```
+
+Edita el SQL generado y valida el conjunto completo en local:
+
+```bash
+pnpm supabase db reset
+```
+
+`db reset` es destructivo para los datos locales: recrea la base, aplica todas las migraciones y ejecuta `supabase/seed.sql`. Para guardar los datos antes de resetear:
+
+```bash
+pnpm supabase db dump --data-only --file backup-local.sql
+```
+
+Mantén los backups fuera del control de versiones; pueden contener datos personales. Para restaurar datos, revisa el SQL y aplícalo únicamente a la instancia local correspondiente.
+
+## Despliegue a Staging
+
+1. Crea el proyecto Supabase Cloud en la región de la UE y vincula el CLI al proyecto de staging:
+
+   ```bash
+   pnpm supabase login
+   pnpm supabase link --project-ref <STAGING_PROJECT_REF>
+   pnpm supabase db push
+   ```
+
+2. En Vercel, importa el repositorio y configura `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_ANON_KEY` como variables del entorno **Preview**. El build está definido en `vercel.json`; las rutas de Expo Router se reescriben a la SPA web.
+3. En Expo/EAS, configura esas mismas variables para el entorno **preview** y genera los builds internos:
+
+   ```bash
+   pnpm dlx eas-cli@latest build --profile preview --platform android
+   pnpm dlx eas-cli@latest build --profile preview --platform ios
+   ```
+
+   El perfil `preview` genera un APK para Android y una build iOS de distribución interna (Ad Hoc; registra los dispositivos de prueba). Los perfiles `development` y `production` usan sus entornos EAS correspondientes. No guardes claves en Git; configura las variables en Vercel y EAS.
