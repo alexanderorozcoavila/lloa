@@ -270,6 +270,16 @@
       "otp_length": 6,
       // Number of seconds before the email OTP expires (defaults to 1 hour).
       "otp_expiry": 3600,
+      "template": {
+        "confirmation": {
+          "subject": "Confirma tu cuenta en LLOA",
+          "content_path": "./supabase/templates/confirmation.html"
+        },
+        "recovery": {
+          "subject": "Restablece tu contraseña en LLOA",
+          "content_path": "./supabase/templates/recovery.html"
+        }
+      },
 
       // Use a production-ready SMTP server
       // "smtp": {

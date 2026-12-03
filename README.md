@@ -115,3 +115,6 @@ Mantén los backups fuera del control de versiones; pueden contener datos person
    ```
 
    El perfil `preview` genera un APK para Android y una build iOS de distribución interna (Ad Hoc; registra los dispositivos de prueba). Los perfiles `development` y `production` usan sus entornos EAS correspondientes. No guardes claves en Git; configura las variables en Vercel y EAS.
+
+
+R6&P?AH*v4_zFkj

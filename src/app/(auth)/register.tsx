@@ -1,6 +1,7 @@
 import { Link, router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
 import {
   getAuthErrorMessage,
@@ -26,11 +27,16 @@ const initialValues: RegisterFormValues = {
   acceptTerms: false,
 };
 
+type RegistrationSuccess = {
+  email: string;
+  emailConfirmationRequired: boolean;
+};
+
 export default function RegisterScreen() {
   const [values, setValues] = useState<RegisterFormValues>(initialValues);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [success, setSuccess] = useState<RegistrationSuccess | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const { refreshProfile } = useAuth();
 
@@ -41,7 +47,7 @@ export default function RegisterScreen() {
   const handleSubmit = async () => {
     setFieldErrors({});
     setErrorMessage(null);
-    setSuccessMessage(null);
+    setSuccess(null);
     const validation = registerSchema.safeParse({ ...values, email: values.email.trim() });
     if (!validation.success) {
       setFieldErrors(getFieldErrors(validation.error.issues));
@@ -61,39 +67,81 @@ export default function RegisterScreen() {
         return;
       }
 
-      if (!data.session || !data.user) {
-        setSuccessMessage('Revisa tu correo para confirmar la cuenta y poder iniciar sesión.');
+      if (!data.user) {
+        setErrorMessage('Supabase no devolvió los datos de la cuenta creada. Inténtalo de nuevo.');
         return;
       }
 
-      if (validation.data.initialRole !== 'student') {
-        const { error: roleError } = await supabase.rpc('enable_user_role', {
-          target_role: validation.data.initialRole,
-        });
-        if (roleError) {
-          setErrorMessage(getAuthErrorMessage(roleError.message));
+      if (data.session) {
+        if (validation.data.initialRole !== 'student') {
+          const { error: roleError } = await supabase.rpc('enable_user_role', {
+            target_role: validation.data.initialRole,
+          });
+          if (roleError) {
+            setErrorMessage(getAuthErrorMessage(roleError.message));
+            return;
+          }
+        }
+
+        const { error: profileError } = await supabase
+          .from('profiles')
+          .update({ terms_accepted_at: new Date().toISOString() })
+          .eq('id', data.user.id);
+
+        if (profileError) {
+          setErrorMessage('La cuenta se creó, pero no se pudo guardar la aceptación de las condiciones.');
           return;
         }
+
+        await refreshProfile();
       }
 
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .update({ terms_accepted_at: new Date().toISOString() })
-        .eq('id', data.user.id);
-
-      if (profileError) {
-        setErrorMessage('La cuenta se creó, pero no se pudo guardar la aceptación de las condiciones.');
-        return;
-      }
-
-      await refreshProfile();
-      router.replace('/(tabs)');
+      setSuccess({
+        email: validation.data.email,
+        emailConfirmationRequired: data.session === null,
+      });
     } catch {
       setErrorMessage('La cuenta se creó, pero no se completó el registro. Inicia sesión e inténtalo de nuevo.');
     } finally {
       setSubmitting(false);
     }
   };
+
+  if (success) {
+    return (
+      <ScrollView className="flex-1 bg-lloa-canvas">
+        <View className="mx-auto w-full max-w-lg flex-1 justify-center px-6 py-12">
+          <View className="items-center rounded-3xl border border-slate-200 bg-white p-7">
+            <View className="h-20 w-20 items-center justify-center rounded-full bg-teal-50">
+              <Ionicons
+                accessibilityLabel={success.emailConfirmationRequired ? 'Correo de verificación' : 'Cuenta activa'}
+                color="#0D9488"
+                name={success.emailConfirmationRequired ? 'mail-open-outline' : 'checkmark-circle'}
+                size={40}
+              />
+            </View>
+            <Text className="mt-6 text-center text-2xl font-bold text-lloa-navy">
+              ¡Cuenta creada con éxito!
+            </Text>
+            <Text className="mt-3 text-center leading-6 text-slate-600">
+              {success.emailConfirmationRequired
+                ? `Hemos enviado un enlace de verificación a ${success.email}. Revisa tu bandeja de entrada (y la carpeta de spam) para activar tu cuenta.`
+                : `Tu cuenta está activa y la sesión se ha iniciado para ${success.email}. Ya puedes explorar LLOA.`}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              className="mt-7 min-h-14 w-full items-center justify-center rounded-2xl bg-lloa-teal px-5 py-4"
+              onPress={() => router.replace('/(auth)/login')}>
+              <Text className="font-semibold text-white">Ir a iniciar sesión</Text>
+            </Pressable>
+            <Link href="/(tabs)" className="mt-5 py-2 font-semibold text-lloa-teal">
+              Volver al inicio
+            </Link>
+          </View>
+        </View>
+      </ScrollView>
+    );
+  }
 
   return (
     <ScrollView className="flex-1 bg-lloa-canvas" keyboardShouldPersistTaps="handled">
@@ -187,7 +235,6 @@ export default function RegisterScreen() {
         {fieldErrors.acceptTerms ? <Text className="mt-1 text-sm text-red-700">{fieldErrors.acceptTerms}</Text> : null}
 
         {errorMessage ? <Text className="mt-4 text-sm text-red-700">{errorMessage}</Text> : null}
-        {successMessage ? <Text className="mt-4 text-sm text-teal-800">{successMessage}</Text> : null}
         <Pressable
           accessibilityRole="button"
           className="mt-6 min-h-14 items-center justify-center rounded-2xl bg-lloa-teal px-5 py-4"
