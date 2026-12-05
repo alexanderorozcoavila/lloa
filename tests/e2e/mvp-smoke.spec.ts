@@ -64,4 +64,10 @@ test.describe('smoke web MVP', () => {
     ).toBeVisible();
     await expect(page).toHaveURL(/\/register$/);
   });
+
+  test('resuelve la ruta de retorno de Google', async ({ page }) => {
+    await page.goto('/auth/callback?intent=register&role=student');
+    await expect(page.getByText('No se pudo completar el acceso', { exact: true })).toBeVisible();
+    await expect(page.getByText('Unmatched Route')).toHaveCount(0);
+  });
 });

@@ -90,3 +90,14 @@ Instala la build, inicia OAuth desde la app y confirma que el navegador vuelve a
 - **La cuenta de Google no puede continuar en modo Testing:** añade el correo a los usuarios de prueba o publica/verifica la pantalla de consentimiento.
 - **La app móvil no vuelve desde el navegador:** instala una build creada con el esquema `lloaapp` y confirma que `lloaapp://auth/callback` está permitido en Supabase.
 - **Proveedor no disponible en local:** activa `auth.external.google` y define las dos variables `SUPABASE_AUTH_EXTERNAL_GOOGLE_*` antes de iniciar Supabase.
+
+
+
+Client ID
+758413730372-im0ruf3gaf75je4e8udhhi6mpg90guri.apps.googleusercontent.com
+
+Client secret
+[REDACTED: rotate Google OAuth secret]
+
+Creation date
+December 5, 2026, 9:48:17 AM GMT-3

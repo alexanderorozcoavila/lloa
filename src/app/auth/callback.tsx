@@ -90,7 +90,9 @@ export default function AuthCallbackScreen() {
       ) : (
         <>
           <ActivityIndicator color="#0D9488" size="large" />
-          <Text className="mt-4 text-center text-base text-slate-600">Completando el acceso con Google…</Text>
+          <Text className="mt-4 text-center text-base text-slate-600">
+            Completando el acceso con Google…
+          </Text>
         </>
       )}
     </View>
