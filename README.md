@@ -116,5 +116,6 @@ Mantén los backups fuera del control de versiones; pueden contener datos person
 
    El perfil `preview` genera un APK para Android y una build iOS de distribución interna (Ad Hoc; registra los dispositivos de prueba). Los perfiles `development` y `production` usan sus entornos EAS correspondientes. No guardes claves en Git; configura las variables en Vercel y EAS.
 
+## Acceso con Google
 
-R6&P?AH*v4_zFkj
+El registro e inicio de sesión con Google usan Supabase Auth y están disponibles en web y en las aplicaciones nativas. Para crear las credenciales de Google, habilitar el proveedor en Supabase y configurar las URLs de retorno, sigue la [guía paso a paso](./docs/google-auth-setup.md).

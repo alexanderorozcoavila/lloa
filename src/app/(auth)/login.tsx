@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { getAuthErrorMessage, getFieldErrors, loginSchema } from '@/features/auth/schemas';
+import { GoogleAuthButton } from '@/features/auth/GoogleAuthButton';
 import { supabase } from '@/lib/supabase';
 
 export default function LoginScreen() {
@@ -82,6 +83,12 @@ export default function LoginScreen() {
           onPress={handleSubmit}>
           {submitting ? <ActivityIndicator color="#FFFFFF" /> : <Text className="font-semibold text-white">Iniciar sesión</Text>}
         </Pressable>
+        <View className="mt-5 flex-row items-center gap-3">
+          <View className="h-px flex-1 bg-slate-200" />
+          <Text className="text-sm text-slate-500">o continúa con</Text>
+          <View className="h-px flex-1 bg-slate-200" />
+        </View>
+        <GoogleAuthButton intent="login" />
         <Text className="mt-6 text-center text-slate-600">
           ¿Aún no tienes cuenta?{' '}
           <Link href="/(auth)/register" className="font-semibold text-lloa-teal">

@@ -49,4 +49,19 @@ test.describe('smoke web MVP', () => {
       page.getByText('Debes aceptar el uso de tus datos para recibir información.'),
     ).toBeVisible();
   });
+
+  test('ofrece Google en acceso y registro, y exige aceptar términos al registrarse', async ({ page }) => {
+    await page.goto('/login');
+    await expect(page.getByRole('button', { name: 'Iniciar sesión con Google' })).toBeVisible();
+
+    await page.goto('/register');
+    const googleRegistrationButton = page.getByRole('button', { name: 'Continuar con Google' });
+    await expect(googleRegistrationButton).toBeVisible();
+    await googleRegistrationButton.click();
+
+    await expect(
+      page.getByText('Acepta las condiciones de uso y la política de privacidad para continuar.'),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/register$/);
+  });
 });
