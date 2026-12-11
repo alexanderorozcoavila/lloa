@@ -5,6 +5,8 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-nati
 import { ListingCard } from '@/components/ListingCard';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { getUserFavorites, type ListingWithMedia } from '@/features/listings/service';
+import { BackButton } from '@/components/BackButton';
+import { getUserFacingError } from '@/lib/errors';
 
 export default function FavoritesScreen() {
   const { user } = useAuth();
@@ -24,7 +26,7 @@ export default function FavoritesScreen() {
     try {
       setListings(await getUserFavorites(user.id));
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'No se pudieron cargar tus favoritos.');
+      setErrorMessage(getUserFacingError(error, 'No se pudieron cargar tus favoritos.'));
     } finally {
       setLoading(false);
     }
@@ -47,6 +49,7 @@ export default function FavoritesScreen() {
     return (
       <View className="flex-1 justify-center bg-lloa-canvas px-6">
         <View className="mx-auto w-full max-w-xl rounded-3xl bg-white p-6">
+          <BackButton />
           <Text className="text-2xl font-bold text-lloa-navy">Mis favoritos</Text>
           <Text className="mt-2 leading-6 text-slate-600">
             Inicia sesión para guardar alojamientos y encontrarlos aquí cuando quieras.
@@ -64,6 +67,7 @@ export default function FavoritesScreen() {
   return (
     <ScrollView className="flex-1 bg-lloa-canvas">
       <View className="mx-auto w-full max-w-3xl px-5 pb-12 pt-10">
+        <BackButton />
         <Text className="text-3xl font-bold text-lloa-navy">Mis favoritos</Text>
         <Text className="mt-2 text-slate-600">Tus alojamientos guardados para consultar más tarde.</Text>
         {loading ? <ActivityIndicator className="mt-8" color="#0D9488" /> : null}

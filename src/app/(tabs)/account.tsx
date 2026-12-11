@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 
 import { getAuthErrorMessage, getFieldErrors, profileSchema } from '@/features/auth/schemas';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { supabase } from '@/lib/supabase';
+import { LegalFooter } from '@/components/LegalFooter';
 
 const roleLabels = {
   student: 'Estudiante',
@@ -95,24 +96,27 @@ export default function AccountScreen() {
 
   if (!user) {
     return (
-      <View className="flex-1 justify-center bg-lloa-canvas px-6">
-        <View className="mx-auto w-full max-w-xl rounded-3xl bg-white p-6">
-          <Text className="text-2xl font-bold text-lloa-navy">Tu cuenta LLOA</Text>
-          <Text className="mt-2 text-base leading-6 text-slate-600">
-            Inicia sesión o crea una cuenta para gestionar tus consultas y alojamientos.
-          </Text>
-          <Link
-            href="/(auth)/login"
-            className="mt-6 rounded-2xl bg-lloa-teal px-5 py-4 text-center font-semibold text-white">
-            Iniciar sesión
-          </Link>
-          <Link
-            href="/(auth)/register"
-            className="mt-3 rounded-2xl border border-slate-200 px-5 py-4 text-center font-semibold text-lloa-navy">
-            Crear cuenta
-          </Link>
+      <ScrollView className="flex-1 bg-lloa-canvas">
+        <View className="mx-auto w-full max-w-xl flex-1 justify-center px-6 py-12">
+          <View className="rounded-3xl bg-white p-6">
+            <Text className="text-2xl font-bold text-lloa-navy">Tu cuenta LSJ</Text>
+            <Text className="mt-2 text-base leading-6 text-slate-600">
+              Inicia sesión o crea una cuenta para gestionar tus consultas y alojamientos.
+            </Text>
+            <Link
+              href="/(auth)/login"
+              className="mt-6 rounded-2xl bg-lloa-teal px-5 py-4 text-center font-semibold text-white">
+              Iniciar sesión
+            </Link>
+            <Link
+              href="/(auth)/register"
+              className="mt-3 rounded-2xl border border-slate-200 px-5 py-4 text-center font-semibold text-lloa-navy">
+              Crear cuenta
+            </Link>
+          </View>
+          <LegalFooter />
         </View>
-      </View>
+      </ScrollView>
     );
   }
 
@@ -235,6 +239,7 @@ export default function AccountScreen() {
         )}
         {authError ? <Text className="mt-4 text-red-700">{authError}</Text> : null}
         {actionError ? <Text className="mt-4 text-red-700">{actionError}</Text> : null}
+        <LegalFooter />
       </View>
     </ScrollView>
   );

@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { getUserFacingError } from '@/lib/errors';
 import type { Database } from '@/types/database.types';
 
 import { createInquirySchema, sendMessageSchema, type CreateInquiryPayload } from './schemas';
@@ -42,8 +43,8 @@ export type OwnerInquiryCounts = {
   countsByListing: Record<string, number>;
 };
 
-function throwQueryError(message: string, error: { message: string }): never {
-  throw new Error(`${message}: ${error.message}`);
+function throwQueryError(message: string, error: { message: string; code?: string }): never {
+  throw new Error(getUserFacingError(error, message));
 }
 
 function getDisplayName(profile: Pick<ProfileRow, 'full_name'> | null | undefined): string {

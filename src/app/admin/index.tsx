@@ -11,6 +11,8 @@ import {
 } from 'react-native';
 
 import { useAuth } from '@/features/auth/AuthProvider';
+import { BackButton } from '@/components/BackButton';
+import { getUserFacingError } from '@/lib/errors';
 import {
   getAdminAuditLogs,
   getAdminListings,
@@ -95,9 +97,7 @@ export default function AdminDashboardScreen() {
       setListings(nextListings);
       setAuditLogs(nextAuditLogs);
     } catch (error) {
-      setErrorMessage(
-        error instanceof Error ? error.message : 'No se pudieron cargar los datos de administración.',
-      );
+      setErrorMessage(getUserFacingError(error, 'No se pudieron cargar los datos de administración.'));
     } finally {
       setLoading(false);
     }
@@ -139,7 +139,7 @@ export default function AdminDashboardScreen() {
       setActionNote('');
       await refresh();
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : 'No se pudo completar la acción.');
+      setActionError(getUserFacingError(error, 'No se pudo completar la acción.'));
     } finally {
       setSaving(false);
     }
@@ -157,6 +157,7 @@ export default function AdminDashboardScreen() {
     return (
       <View className="flex-1 justify-center bg-lloa-canvas px-6">
         <View className="mx-auto w-full max-w-lg rounded-3xl bg-white p-6">
+          <BackButton />
           <Text className="text-2xl font-bold text-lloa-navy">Acceso denegado</Text>
           <Text className="mt-3 leading-6 text-slate-600">
             Esta sección está reservada al equipo administrador. Inicia sesión con una cuenta
@@ -176,6 +177,7 @@ export default function AdminDashboardScreen() {
     return (
       <View className="flex-1 justify-center bg-lloa-canvas px-6">
         <View className="mx-auto w-full max-w-lg rounded-3xl bg-white p-6">
+          <BackButton />
           <Text className="text-2xl font-bold text-lloa-navy">Acceso denegado</Text>
           <Text className="mt-3 leading-6 text-slate-600">
             Esta sección está reservada al equipo administrador. No se han cargado datos.
@@ -193,9 +195,10 @@ export default function AdminDashboardScreen() {
   return (
     <ScrollView className="flex-1 bg-lloa-canvas">
       <View className="mx-auto w-full max-w-5xl px-5 pb-12 pt-8">
+        <BackButton />
         <View className="flex-row items-center justify-between gap-3">
           <View>
-            <Text className="text-3xl font-bold text-lloa-navy">Administración LLOA</Text>
+            <Text className="text-3xl font-bold text-lloa-navy">Administración LSJ</Text>
             <Text className="mt-1 text-slate-600">Moderación y seguimiento de la beta.</Text>
           </View>
           <Pressable

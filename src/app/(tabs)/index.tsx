@@ -10,6 +10,10 @@ import {
 } from '@/features/listings/service';
 import type { Database } from '@/types/database.types';
 import { ListingCard } from '@/components/ListingCard';
+import { BrandMark } from '@/components/BrandMark';
+import { LegalFooter } from '@/components/LegalFooter';
+import { getUserFacingError } from '@/lib/errors';
+import { typography } from '@/lib/theme';
 
 type ListingType = Database['public']['Enums']['listing_type'];
 
@@ -41,9 +45,7 @@ export default function HomeScreen() {
       setRecentListings(listings);
       setFavoriteIds(ids);
     } catch (error) {
-      setListingError(
-        error instanceof Error ? error.message : 'No se pudieron cargar los alojamientos recientes.',
-      );
+      setListingError(getUserFacingError(error, 'No se pudieron cargar los alojamientos recientes.'));
     } finally {
       setLoadingListings(false);
     }
@@ -80,7 +82,17 @@ export default function HomeScreen() {
   return (
     <ScrollView className="flex-1 bg-lloa-canvas">
       <View className="mx-auto w-full max-w-3xl px-6 pb-12 pt-16">
-        <Text className="text-sm font-bold uppercase tracking-[3px] text-lloa-teal">LLOA · Alcoy</Text>
+        <View className="flex-row items-center gap-3">
+          <BrandMark />
+          <View>
+            <Text className="text-lg font-bold text-midnight" style={{ fontFamily: typography.display }}>
+              LSJ Campus Living
+            </Text>
+            <Text className="text-sm text-slate-600">
+              Tu familia lejos de casa · Alojamiento verificado cerca de tu campus
+            </Text>
+          </View>
+        </View>
         <Text className="mt-4 text-4xl font-bold leading-tight text-lloa-navy">
           Un lugar para empezar tu etapa en Alcoy.
         </Text>
@@ -139,9 +151,9 @@ export default function HomeScreen() {
           />
           <Pressable
             accessibilityRole="button"
-            className="mt-5 rounded-2xl bg-lloa-teal px-6 py-4"
+            className="mt-5 rounded-2xl bg-volt px-6 py-4"
             onPress={submitQuickSearch}>
-            <Text className="text-center text-base font-semibold text-white">Buscar alojamiento</Text>
+            <Text className="text-center text-base font-semibold text-midnight">Buscar alojamiento</Text>
           </Pressable>
         </View>
         <View className="mt-8 flex-row items-center justify-between">
@@ -188,6 +200,7 @@ export default function HomeScreen() {
             Comunidad / Programa de padrinos
           </Link>
         </View>
+        <LegalFooter />
       </View>
     </ScrollView>
   );

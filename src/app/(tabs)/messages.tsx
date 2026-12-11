@@ -4,6 +4,7 @@ import { ActivityIndicator, Image, Pressable, ScrollView, Text, TextInput, View 
 
 import { useAuth } from '@/features/auth/AuthProvider';
 import { getMyInquiries, type InquiryListItem } from '@/features/messaging/service';
+import { getUserFacingError } from '@/lib/errors';
 
 type InboxFilter = 'all' | 'received' | 'sent';
 
@@ -38,9 +39,7 @@ export default function MessagesScreen() {
     try {
       setConversations(await getMyInquiries(user.id));
     } catch (error) {
-      setErrorMessage(
-        error instanceof Error ? error.message : 'No se pudieron cargar tus conversaciones.',
-      );
+      setErrorMessage(getUserFacingError(error, 'No se pudieron cargar tus conversaciones.'));
     } finally {
       setLoading(false);
     }
@@ -167,7 +166,7 @@ export default function MessagesScreen() {
                   />
                 ) : (
                   <View className="h-16 w-16 items-center justify-center rounded-xl bg-slate-100">
-                    <Text className="text-xs text-slate-500">LLOA</Text>
+                    <Text className="text-xs font-semibold text-midnight">LSJ</Text>
                   </View>
                 )}
                 <View className="min-w-0 flex-1">

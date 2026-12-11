@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { getUserFacingError } from '@/lib/errors';
 import type { Database } from '@/types/database.types';
 
 import type { ListingData } from './schemas';
@@ -68,7 +69,7 @@ async function getListingImages(listingIds: string[]): Promise<Map<string, Listi
     .order('sort_order', { ascending: true });
 
   if (error) {
-    throw new Error(`No se pudieron cargar las fotografías: ${error.message}`);
+    throw new Error(getUserFacingError(error, 'No se pudieron cargar las fotografías.'));
   }
 
   for (const media of data) {
@@ -89,7 +90,7 @@ export async function getMyListings(ownerId: string): Promise<ListingWithMedia[]
     .order('updated_at', { ascending: false });
 
   if (error) {
-    throw new Error(`No se pudieron cargar tus alojamientos: ${error.message}`);
+    throw new Error(getUserFacingError(error, 'No se pudieron cargar tus alojamientos.'));
   }
 
   const imagesByListing = await getListingImages(data.map(({ id }) => id));
@@ -149,7 +150,7 @@ export async function searchPublicListings(
     .range(start, end);
 
   if (error) {
-    throw new Error(`No se pudieron buscar alojamientos: ${error.message}`);
+    throw new Error(getUserFacingError(error, 'No se pudieron buscar alojamientos.'));
   }
 
   const imagesByListing = await getListingImages(data.map(({ id }) => id));
@@ -171,7 +172,7 @@ export async function getPublicListingDetail(id: string): Promise<PublicListingD
     .maybeSingle();
 
   if (error) {
-    throw new Error(`No se pudo cargar el alojamiento: ${error.message}`);
+    throw new Error(getUserFacingError(error, 'No se pudo cargar el alojamiento.'));
   }
   if (!data) {
     return null;
@@ -182,7 +183,9 @@ export async function getPublicListingDetail(id: string): Promise<PublicListingD
     getListingImages([id]),
   ]);
   if (advertiserError) {
-    throw new Error(`No se pudo cargar la información del anunciante: ${advertiserError.message}`);
+    throw new Error(
+      getUserFacingError(advertiserError, 'No se pudo cargar la información del anunciante.'),
+    );
   }
 
   const advertiser = advertiserRows[0];
@@ -204,7 +207,7 @@ export async function getUserFavoriteIds(userId: string): Promise<string[]> {
     .eq('user_id', userId);
 
   if (error) {
-    throw new Error(`No se pudieron cargar tus favoritos: ${error.message}`);
+    throw new Error(getUserFacingError(error, 'No se pudieron cargar tus favoritos.'));
   }
 
   return data.map(({ listing_id }) => listing_id);
@@ -218,7 +221,7 @@ export async function getUserFavorites(userId: string): Promise<ListingWithMedia
     .order('created_at', { ascending: false });
 
   if (favoritesError) {
-    throw new Error(`No se pudieron cargar tus favoritos: ${favoritesError.message}`);
+    throw new Error(getUserFacingError(favoritesError, 'No se pudieron cargar tus favoritos.'));
   }
 
   const listingIds = favoriteRows.map(({ listing_id }) => listing_id);
@@ -233,7 +236,7 @@ export async function getUserFavorites(userId: string): Promise<ListingWithMedia
     .eq('status', 'active');
 
   if (error) {
-    throw new Error(`No se pudieron cargar tus alojamientos favoritos: ${error.message}`);
+    throw new Error(getUserFacingError(error, 'No se pudieron cargar tus alojamientos favoritos.'));
   }
 
   const listingById = new Map(data.map((listing) => [listing.id, listing]));
@@ -257,7 +260,7 @@ export async function toggleFavorite(userId: string, listingId: string): Promise
     .select('listing_id');
 
   if (deleteError) {
-    throw new Error(`No se pudo actualizar el favorito: ${deleteError.message}`);
+    throw new Error(getUserFacingError(deleteError, 'No se pudo actualizar el favorito.'));
   }
   if (deletedRows.length) {
     return false;
@@ -268,7 +271,7 @@ export async function toggleFavorite(userId: string, listingId: string): Promise
     listing_id: listingId,
   });
   if (insertError) {
-    throw new Error(`No se pudo guardar el favorito: ${insertError.message}`);
+    throw new Error(getUserFacingError(insertError, 'No se pudo guardar el favorito.'));
   }
 
   return true;
@@ -278,7 +281,7 @@ export async function getListingById(id: string): Promise<ListingWithMedia | nul
   const { data, error } = await supabase.from('listings').select('*').eq('id', id).maybeSingle();
 
   if (error) {
-    throw new Error(`No se pudo cargar el alojamiento: ${error.message}`);
+    throw new Error(getUserFacingError(error, 'No se pudo cargar el alojamiento.'));
   }
 
   if (!data) {
@@ -319,7 +322,7 @@ export async function upsertListing(
       .single();
 
     if (error) {
-      throw new Error(`No se pudo guardar el alojamiento: ${error.message}`);
+      throw new Error(getUserFacingError(error, 'No se pudo guardar el alojamiento.'));
     }
 
     return data;
@@ -328,7 +331,7 @@ export async function upsertListing(
   const insert: ListingInsert = { ...listingFields, owner_id: user.id, status };
   const { data, error } = await supabase.from('listings').insert(insert).select('*').single();
   if (error) {
-    throw new Error(`No se pudo guardar el alojamiento: ${error.message}`);
+    throw new Error(getUserFacingError(error, 'No se pudo guardar el alojamiento.'));
   }
 
   return data;
@@ -341,7 +344,7 @@ export async function updateListingStatus(
   const { error } = await supabase.from('listings').update({ status }).eq('id', id);
 
   if (error) {
-    throw new Error(`No se pudo actualizar el estado: ${error.message}`);
+    throw new Error(getUserFacingError(error, 'No se pudo actualizar el estado.'));
   }
 }
 
@@ -382,7 +385,7 @@ export async function uploadListingImage(
   });
 
   if (uploadError) {
-    throw new Error(`No se pudo subir la fotografía: ${uploadError.message}`);
+    throw new Error(getUserFacingError(uploadError, 'No se pudo subir la fotografía.'));
   }
 
   const { data, error: insertError } = await supabase
@@ -399,11 +402,14 @@ export async function uploadListingImage(
     const { error: cleanupError } = await storage.remove([storagePath]);
     if (cleanupError) {
       throw new Error(
-        `No se pudo registrar la fotografía y tampoco limpiar el archivo subido: ${cleanupError.message}`,
+        getUserFacingError(
+          cleanupError,
+          'No se pudo registrar la fotografía y tampoco limpiar el archivo subido.',
+        ),
       );
     }
 
-    throw new Error(`No se pudo registrar la fotografía: ${insertError.message}`);
+    throw new Error(getUserFacingError(insertError, 'No se pudo registrar la fotografía.'));
   }
 
   return withPublicUrl(data);
@@ -414,12 +420,12 @@ export async function deleteListingImage(mediaId: string, storagePath: string): 
   const { error: storageError } = await storage.remove([storagePath]);
 
   if (storageError) {
-    throw new Error(`No se pudo eliminar el archivo: ${storageError.message}`);
+    throw new Error(getUserFacingError(storageError, 'No se pudo eliminar el archivo.'));
   }
 
   const { error: mediaError } = await supabase.from('listing_media').delete().eq('id', mediaId);
 
   if (mediaError) {
-    throw new Error(`Se eliminó el archivo, pero no su registro: ${mediaError.message}`);
+    throw new Error(getUserFacingError(mediaError, 'Se eliminó el archivo, pero no su registro.'));
   }
 }

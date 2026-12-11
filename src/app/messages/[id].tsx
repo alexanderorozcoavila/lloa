@@ -10,8 +10,10 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { z } from 'zod';
 
 import ReportModal from '@/components/ReportModal';
+import { BackButton } from '@/components/BackButton';
 import { useAuth } from '@/features/auth/AuthProvider';
 import {
   blockUser,
@@ -20,6 +22,9 @@ import {
   updateInquiryStatus,
   type InquiryThread,
 } from '@/features/messaging/service';
+import { getUserFacingError } from '@/lib/errors';
+
+const inquiryIdSchema = z.string().uuid();
 
 function formatVisitDate(value: string) {
   return new Date(value).toLocaleString('es-ES', {
@@ -40,6 +45,7 @@ function formatMessageTime(value: string) {
 export default function MessageThreadScreen() {
   const { id } = useLocalSearchParams<{ id?: string | string[] }>();
   const inquiryId = Array.isArray(id) ? id[0] : id;
+  const validInquiryId = inquiryIdSchema.safeParse(inquiryId).success;
   const router = useRouter();
   const { user, loading: authLoading } = useAuth();
   const [thread, setThread] = useState<InquiryThread | null>(null);
@@ -53,7 +59,13 @@ export default function MessageThreadScreen() {
   const [reportModalVisible, setReportModalVisible] = useState(false);
 
   const refresh = useCallback(async () => {
-    if (!inquiryId || !user) {
+    if (!validInquiryId || !inquiryId) {
+      setThread(null);
+      setErrorMessage('Conversación no encontrada.');
+      setLoading(false);
+      return;
+    }
+    if (!user) {
       setThread(null);
       setLoading(false);
       return;
@@ -68,11 +80,11 @@ export default function MessageThreadScreen() {
         setErrorMessage('No se encontró esta conversación o no tienes acceso.');
       }
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'No se pudo cargar la conversación.');
+      setErrorMessage(getUserFacingError(error, 'No se pudo cargar la conversación.'));
     } finally {
       setLoading(false);
     }
-  }, [inquiryId, user]);
+  }, [inquiryId, user, validInquiryId]);
 
   useEffect(() => {
     if (authLoading) {
@@ -103,7 +115,7 @@ export default function MessageThreadScreen() {
       setMessageBody('');
       await refresh();
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'No se pudo enviar el mensaje.');
+      setErrorMessage(getUserFacingError(error, 'No se pudo enviar el mensaje.'));
     } finally {
       setSending(false);
     }
@@ -120,7 +132,7 @@ export default function MessageThreadScreen() {
       await updateInquiryStatus(thread.inquiry.id, 'closed');
       await refresh();
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'No se pudo cerrar la consulta.');
+      setErrorMessage(getUserFacingError(error, 'No se pudo cerrar la consulta.'));
     } finally {
       setClosing(false);
     }
@@ -138,7 +150,7 @@ export default function MessageThreadScreen() {
       setConfirmBlock(false);
       await refresh();
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'No se pudo bloquear al usuario.');
+      setErrorMessage(getUserFacingError(error, 'No se pudo bloquear al usuario.'));
     } finally {
       setBlocking(false);
     }
@@ -152,10 +164,27 @@ export default function MessageThreadScreen() {
     );
   }
 
+  if (!validInquiryId) {
+    return (
+      <View className="flex-1 justify-center bg-lloa-canvas px-6">
+        <View className="mx-auto w-full max-w-lg rounded-3xl bg-white p-6">
+          <BackButton />
+          <Text className="text-xl font-bold text-lloa-navy">Conversación no encontrada.</Text>
+          <Link
+            href="/(tabs)/search"
+            className="mt-5 self-start rounded-xl bg-volt px-5 py-3 font-semibold text-midnight">
+            Volver al buscador
+          </Link>
+        </View>
+      </View>
+    );
+  }
+
   if (!user) {
     return (
       <View className="flex-1 justify-center bg-lloa-canvas px-6">
         <View className="mx-auto w-full max-w-lg rounded-3xl bg-white p-6">
+          <BackButton />
           <Text className="text-xl font-bold text-lloa-navy">Inicia sesión para ver esta conversación</Text>
           <Link
             href="/(auth)/login"
@@ -171,6 +200,7 @@ export default function MessageThreadScreen() {
     return (
       <View className="flex-1 justify-center bg-lloa-canvas px-6">
         <View className="mx-auto w-full max-w-lg rounded-3xl bg-white p-6">
+          <BackButton />
           <Text className="text-xl font-bold text-lloa-navy">
             {errorMessage ?? 'No se encontró la conversación.'}
           </Text>
@@ -191,6 +221,7 @@ export default function MessageThreadScreen() {
   return (
     <View className="flex-1 bg-lloa-canvas">
       <View className="mx-auto w-full max-w-3xl flex-1 px-4 pb-4 pt-5">
+        <BackButton />
         <View className="rounded-2xl bg-white p-4">
           <View className="flex-row items-center gap-3">
             {thread.listing?.imageUrl ? (
@@ -335,12 +366,6 @@ export default function MessageThreadScreen() {
             <Text className="font-semibold text-white">{sending ? '…' : 'Enviar'}</Text>
           </Pressable>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          className="mt-3 self-start px-2 py-1"
-          onPress={() => router.back()}>
-          <Text className="font-medium text-lloa-teal">‹ Volver a mensajes</Text>
-        </Pressable>
       </View>
 
       <Modal

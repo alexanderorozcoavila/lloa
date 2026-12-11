@@ -13,6 +13,7 @@ import {
 import type { KeyboardTypeOptions } from 'react-native';
 
 import { useAuth } from '@/features/auth/AuthProvider';
+import { BackButton } from '@/components/BackButton';
 import { getFieldErrors } from '@/features/auth/schemas';
 import {
   listingDraftSchema,
@@ -27,6 +28,7 @@ import {
   type ListingImage,
 } from '@/features/listings/service';
 import type { Json } from '@/types/database.types';
+import { getUserFacingError } from '@/lib/errors';
 
 const initialFeatures: ListingFormValues['features'] = {
   wifi: false,
@@ -210,7 +212,7 @@ export default function PublishListingScreen() {
         })
         .catch((error: unknown) => {
           if (active) {
-            setErrorMessage(error instanceof Error ? error.message : 'No se pudo cargar el alojamiento.');
+            setErrorMessage(getUserFacingError(error, 'No se pudo cargar el alojamiento.'));
           }
         })
         .finally(() => {
@@ -261,7 +263,7 @@ export default function PublishListingScreen() {
         setNotice(status === 'active' ? 'Tu alojamiento ya está publicado.' : 'Borrador guardado.');
         return saved;
       } catch (error) {
-        setErrorMessage(error instanceof Error ? error.message : 'No se pudo guardar el alojamiento.');
+        setErrorMessage(getUserFacingError(error, 'No se pudo guardar el alojamiento.'));
         return null;
       } finally {
         setSaving(false);
@@ -331,7 +333,7 @@ export default function PublishListingScreen() {
         setMedia((current) => [...current, uploaded]);
       }
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'No se pudieron subir las fotografías.');
+      setErrorMessage(getUserFacingError(error, 'No se pudieron subir las fotografías.'));
     } finally {
       setUploading(false);
     }
@@ -344,7 +346,7 @@ export default function PublishListingScreen() {
       await deleteListingImage(image.id, image.storage_path);
       setMedia((current) => current.filter(({ id: mediaId }) => mediaId !== image.id));
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'No se pudo eliminar la fotografía.');
+      setErrorMessage(getUserFacingError(error, 'No se pudo eliminar la fotografía.'));
     } finally {
       setSaving(false);
     }
@@ -375,7 +377,7 @@ export default function PublishListingScreen() {
     try {
       await enableRole('owner');
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'No se pudo activar el perfil propietario.');
+      setErrorMessage(getUserFacingError(error, 'No se pudo activar el perfil propietario.'));
     } finally {
       setSaving(false);
     }
@@ -389,6 +391,7 @@ export default function PublishListingScreen() {
   if (authLoading) {
     return (
       <View className="flex-1 items-center justify-center bg-lloa-canvas">
+        <BackButton />
         <ActivityIndicator color="#0D9488" />
       </View>
     );
@@ -398,6 +401,7 @@ export default function PublishListingScreen() {
     return (
       <View className="flex-1 justify-center bg-lloa-canvas px-6">
         <View className="mx-auto w-full max-w-lg rounded-3xl bg-white p-6">
+          <BackButton />
           <Text className="text-2xl font-bold text-lloa-navy">Inicia sesión para publicar</Text>
           <Link
             href="/(auth)/login"
@@ -413,6 +417,7 @@ export default function PublishListingScreen() {
     return (
       <View className="flex-1 justify-center bg-lloa-canvas px-6">
         <View className="mx-auto w-full max-w-lg rounded-3xl bg-white p-6">
+          <BackButton />
           <Text className="text-2xl font-bold text-lloa-navy">Activa el modo propietario</Text>
           <Text className="mt-3 leading-6 text-slate-600">
             Necesitas el perfil propietario para crear y gestionar alojamientos.
@@ -435,6 +440,7 @@ export default function PublishListingScreen() {
   if (loadingListing) {
     return (
       <View className="flex-1 items-center justify-center bg-lloa-canvas">
+        <BackButton />
         <ActivityIndicator color="#0D9488" />
       </View>
     );
@@ -443,6 +449,7 @@ export default function PublishListingScreen() {
   return (
     <ScrollView className="flex-1 bg-lloa-canvas" keyboardShouldPersistTaps="handled">
       <View className="mx-auto w-full max-w-2xl px-5 pb-12 pt-8">
+        <BackButton />
         <Link href="/owner/listings" className="self-start text-sm font-semibold text-lloa-teal">
           ← Panel propietario
         </Link>

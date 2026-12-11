@@ -5,6 +5,7 @@ import { useAuth } from '@/features/auth/AuthProvider';
 import { createReport } from '@/features/admin/service';
 import { reportReasons, type CreateReportPayload } from '@/features/admin/schemas';
 import { useRouter } from 'expo-router';
+import { getUserFacingError } from '@/lib/errors';
 
 type ReportModalProps = {
   visible: boolean;
@@ -48,7 +49,7 @@ export default function ReportModal({
       await createReport({ targetType, targetId, reason, details });
       setSubmitted(true);
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'No se pudo enviar el reporte.');
+      setErrorMessage(getUserFacingError(error, 'No se pudo enviar el reporte.'));
     } finally {
       setSubmitting(false);
     }
@@ -65,7 +66,7 @@ export default function ReportModal({
             <>
               <Text className="text-xl font-bold text-lloa-navy">Reporte recibido</Text>
               <Text className="mt-3 leading-6 text-slate-600">
-                Gracias por ayudarnos a mantener LLOA segura. El equipo de moderación revisará la
+                Gracias por ayudarnos a mantener LSJ Campus Living segura. El equipo de moderación revisará la
                 información.
               </Text>
               <Pressable

@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { getUserFacingError } from '@/lib/errors';
 import type { Database } from '@/types/database.types';
 
 import {
@@ -35,8 +36,8 @@ export type AdminAuditLog = AuditLogRow & {
   actorName: string;
 };
 
-function throwQueryError(message: string, error: { message: string }): never {
-  throw new Error(`${message}: ${error.message}`);
+function throwQueryError(message: string, error: { message: string; code?: string }): never {
+  throw new Error(getUserFacingError(error, message));
 }
 
 function throwValidationError(error: { issues: readonly { message: string }[] }, fallback: string): never {

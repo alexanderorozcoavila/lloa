@@ -27,7 +27,7 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: '#0D9488',
+        tabBarActiveTintColor: '#101428',
         tabBarInactiveTintColor: '#64748B',
         tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
         tabBarStyle: {
@@ -41,7 +41,8 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Inicio',
+          title: 'LSJ Campus Living · Alojamiento cerca de tu campus',
+          tabBarLabel: 'Inicio',
           tabBarIcon: ({ color, focused }) => (
             <TabBarIcon activeName="home" color={color} focused={focused} inactiveName="home-outline" />
           ),
@@ -50,7 +51,8 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="search"
         options={{
-          title: 'Buscar',
+          title: 'Buscar alojamiento · LSJ',
+          tabBarLabel: 'Buscar',
           tabBarIcon: ({ color, focused }) => (
             <TabBarIcon activeName="search" color={color} focused={focused} inactiveName="search-outline" />
           ),
@@ -59,7 +61,8 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="community"
         options={{
-          title: 'Comunidad',
+          title: 'Comunidad · LSJ',
+          tabBarLabel: 'Comunidad',
           tabBarIcon: ({ color, focused }) => (
             <TabBarIcon activeName="people" color={color} focused={focused} inactiveName="people-outline" />
           ),
@@ -68,7 +71,8 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="messages"
         options={{
-          title: 'Mensajes',
+          title: 'Mensajes · LSJ',
+          tabBarLabel: 'Mensajes',
           tabBarIcon: ({ color, focused }) => (
             <TabBarIcon
               activeName="chatbubbles"
@@ -82,7 +86,8 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="account"
         options={{
-          title: 'Mi cuenta',
+          title: 'Mi cuenta · LSJ',
+          tabBarLabel: 'Mi cuenta',
           tabBarIcon: ({ color, focused }) => (
             <TabBarIcon activeName="person" color={color} focused={focused} inactiveName="person-outline" />
           ),

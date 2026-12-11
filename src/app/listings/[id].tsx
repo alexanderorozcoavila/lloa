@@ -10,10 +10,13 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { z } from 'zod';
 
 import { useAuth } from '@/features/auth/AuthProvider';
 import { createInquiryAndFirstMessage } from '@/features/messaging/service';
 import ReportModal from '@/components/ReportModal';
+import { BackButton } from '@/components/BackButton';
+import { getUserFacingError } from '@/lib/errors';
 import {
   getPublicListingDetail,
   getUserFavoriteIds,
@@ -21,6 +24,8 @@ import {
   type PublicListingDetail,
 } from '@/features/listings/service';
 import type { Json } from '@/types/database.types';
+
+const listingIdSchema = z.string().uuid();
 
 const typeLabels = {
   room: 'Habitación',
@@ -61,10 +66,11 @@ export default function ListingDetailScreen() {
   const [visitTime, setVisitTime] = useState('');
   const [contactError, setContactError] = useState<string | null>(null);
   const [sendingInquiry, setSendingInquiry] = useState(false);
+  const validListingId = listingIdSchema.safeParse(listingId).success;
 
   const loadListing = useCallback(async () => {
-    if (!listingId) {
-      setErrorMessage('No se indicó qué alojamiento quieres consultar.');
+    if (!validListingId || !listingId) {
+      setErrorMessage('Alojamiento no encontrado');
       setLoading(false);
       return;
     }
@@ -76,14 +82,14 @@ export default function ListingDetailScreen() {
       setListing(result);
       setSelectedImage(0);
       if (!result) {
-        setErrorMessage('Este alojamiento ya no está disponible.');
+        setErrorMessage('Alojamiento no encontrado');
       }
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'No se pudo cargar el alojamiento.');
+      setErrorMessage(getUserFacingError(error, 'No se pudo cargar el alojamiento.'));
     } finally {
       setLoading(false);
     }
-  }, [listingId]);
+  }, [listingId, validListingId]);
 
   useEffect(() => {
     let active = true;
@@ -100,7 +106,7 @@ export default function ListingDetailScreen() {
 
   useEffect(() => {
     let active = true;
-    if (!user || !listingId) {
+    if (!user || !listingId || !validListingId) {
       queueMicrotask(() => {
         if (active) {
           setFavorite(false);
@@ -119,16 +125,14 @@ export default function ListingDetailScreen() {
       })
       .catch((error: unknown) => {
         if (active) {
-          setErrorMessage(
-            error instanceof Error ? error.message : 'No se pudo consultar el estado del favorito.',
-          );
+          setErrorMessage(getUserFacingError(error, 'No se pudo consultar el estado del favorito.'));
         }
       });
 
     return () => {
       active = false;
     };
-  }, [listingId, user]);
+  }, [listingId, user, validListingId]);
 
   const handleFavorite = async () => {
     if (!user) {
@@ -144,7 +148,7 @@ export default function ListingDetailScreen() {
     try {
       setFavorite(await toggleFavorite(user.id, listing.id));
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'No se pudo actualizar el favorito.');
+      setErrorMessage(getUserFacingError(error, 'No se pudo actualizar el favorito.'));
     } finally {
       setSavingFavorite(false);
     }
@@ -198,7 +202,7 @@ export default function ListingDetailScreen() {
       setActionModal(null);
       router.push({ pathname: '/messages/[id]', params: { id: inquiryId } });
     } catch (error) {
-      setContactError(error instanceof Error ? error.message : 'No se pudo enviar la consulta.');
+      setContactError(getUserFacingError(error, 'No se pudo enviar la consulta.'));
     } finally {
       setSendingInquiry(false);
     }
@@ -216,10 +220,13 @@ export default function ListingDetailScreen() {
     return (
       <View className="flex-1 justify-center bg-lloa-canvas px-6">
         <View className="mx-auto w-full max-w-xl rounded-3xl bg-white p-6">
+          <BackButton />
           <Text className="text-xl font-semibold text-lloa-navy">
-            {errorMessage || 'Alojamiento no disponible'}
+            {errorMessage || 'Alojamiento no encontrado'}
           </Text>
-          <Link href="/(tabs)/search" className="mt-5 font-semibold text-lloa-teal">
+          <Link
+            href="/(tabs)/search"
+            className="mt-5 self-start rounded-xl bg-volt px-5 py-3 font-semibold text-midnight">
             Volver a la búsqueda
           </Link>
         </View>
@@ -236,12 +243,7 @@ export default function ListingDetailScreen() {
   return (
     <ScrollView className="flex-1 bg-lloa-canvas">
       <View className="mx-auto w-full max-w-3xl px-5 pb-12 pt-8">
-        <Pressable
-          accessibilityRole="button"
-          className="mb-4 self-start rounded-xl px-2 py-2"
-          onPress={() => router.back()}>
-          <Text className="font-semibold text-lloa-teal">‹ Volver</Text>
-        </Pressable>
+        <BackButton />
         <View className="overflow-hidden rounded-3xl bg-white">
           {image ? (
             <Image

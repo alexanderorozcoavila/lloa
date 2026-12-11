@@ -5,6 +5,8 @@ import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 
 import { getAuthErrorMessage, getFieldErrors, loginSchema } from '@/features/auth/schemas';
 import { GoogleAuthButton } from '@/features/auth/GoogleAuthButton';
 import { supabase } from '@/lib/supabase';
+import { BrandMark } from '@/components/BrandMark';
+import { typography } from '@/lib/theme';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
@@ -41,8 +43,14 @@ export default function LoginScreen() {
   return (
     <ScrollView className="flex-1 bg-lloa-canvas" keyboardShouldPersistTaps="handled">
       <View className="mx-auto w-full max-w-lg flex-1 justify-center px-6 py-12">
-        <Link href="/(tabs)" className="text-sm font-semibold text-lloa-teal">
-          LLOA · Alcoy
+        <Link href="/(tabs)" className="flex-row items-center gap-3">
+          <BrandMark />
+          <View>
+            <Text className="text-lg font-bold text-midnight" style={{ fontFamily: typography.display }}>
+              LSJ Campus Living
+            </Text>
+            <Text className="text-xs text-slate-600">Tu familia lejos de casa</Text>
+          </View>
         </Link>
         <Text className="mt-8 text-3xl font-bold text-lloa-navy">Bienvenido de nuevo</Text>
         <Text className="mt-2 text-base text-slate-600">Accede a tu cuenta para continuar.</Text>
@@ -78,10 +86,10 @@ export default function LoginScreen() {
         {errorMessage ? <Text className="mt-4 text-sm text-red-700">{errorMessage}</Text> : null}
         <Pressable
           accessibilityRole="button"
-          className="mt-7 min-h-14 items-center justify-center rounded-2xl bg-lloa-teal px-5 py-4"
+          className="mt-7 min-h-14 items-center justify-center rounded-2xl bg-volt px-5 py-4"
           disabled={submitting}
           onPress={handleSubmit}>
-          {submitting ? <ActivityIndicator color="#FFFFFF" /> : <Text className="font-semibold text-white">Iniciar sesión</Text>}
+          {submitting ? <ActivityIndicator color="#101428" /> : <Text className="font-semibold text-midnight">Iniciar sesión</Text>}
         </Pressable>
         <View className="mt-5 flex-row items-center gap-3">
           <View className="h-px flex-1 bg-slate-200" />

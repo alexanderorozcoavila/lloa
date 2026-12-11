@@ -13,6 +13,7 @@ import {
   type SponsorshipInterestPayload,
 } from '@/features/admin/schemas';
 import { submitSponsorshipInterest } from '@/features/admin/service';
+import { getUserFacingError } from '@/lib/errors';
 
 type InterestRole = SponsorshipInterestPayload['roleType'];
 type InterestValues = {
@@ -34,7 +35,7 @@ const initialValues: InterestValues = {
 const steps = [
   'Nos cuentas si buscas apoyo o quieres acompañar a estudiantes.',
   'Revisamos el interés y comprobamos que la información esté completa.',
-  'El equipo LLOA se pone en contacto para resolver dudas.',
+  'El equipo LSJ se pone en contacto para resolver dudas.',
   'Las personas participantes acuerdan los siguientes pasos por su cuenta.',
 ];
 
@@ -82,9 +83,7 @@ export default function CommunityScreen() {
       await submitSponsorshipInterest(validation.data);
       setSubmitted(true);
     } catch (error) {
-      setErrorMessage(
-        error instanceof Error ? error.message : 'No se pudo enviar tu interés. Inténtalo de nuevo.',
-      );
+      setErrorMessage(getUserFacingError(error, 'No se pudo enviar tu interés. Inténtalo de nuevo.'));
     } finally {
       setSubmitting(false);
     }
@@ -96,7 +95,7 @@ export default function CommunityScreen() {
       keyboardShouldPersistTaps="handled">
       <View className="mx-auto w-full max-w-3xl px-5 pb-12 pt-8">
         <Text className="text-sm font-semibold uppercase tracking-wide text-lloa-teal">
-          Comunidad LLOA · Alcoy
+          Comunidad LSJ · Alcoy
         </Text>
         <Text className="mt-3 text-3xl font-bold text-lloa-navy">
           Un impulso puede cambiar un curso
@@ -166,7 +165,7 @@ export default function CommunityScreen() {
             <View className="mt-5 rounded-2xl bg-teal-50 p-4">
               <Text className="font-semibold text-teal-900">¡Gracias por tu interés!</Text>
               <Text className="mt-1 leading-6 text-teal-900">
-                Hemos recibido tus datos y el equipo LLOA podrá ponerse en contacto contigo.
+                Hemos recibido tus datos y el equipo LSJ podrá ponerse en contacto contigo.
               </Text>
               <Pressable
                 accessibilityRole="button"
@@ -261,7 +260,7 @@ export default function CommunityScreen() {
                   {consentAccepted ? <Text className="text-xs font-bold text-white">✓</Text> : null}
                 </View>
                 <Text className="flex-1 leading-5 text-slate-600">
-                  Acepto que LLOA utilice estos datos para responder a mi interés y contactarme sobre
+                  Acepto que LSJ Campus Living utilice estos datos para responder a mi interés y contactarme sobre
                   el programa.
                 </Text>
               </Pressable>
@@ -272,13 +271,13 @@ export default function CommunityScreen() {
 
               <Pressable
                 accessibilityRole="button"
-                className="mt-5 min-h-12 items-center justify-center rounded-2xl bg-lloa-teal px-5 py-3"
+                className="mt-5 min-h-12 items-center justify-center rounded-2xl bg-volt px-5 py-3"
                 disabled={submitting}
                 onPress={() => void submit()}>
                 {submitting ? (
                   <ActivityIndicator color="#FFFFFF" />
                 ) : (
-                  <Text className="font-semibold text-white">Enviar interés</Text>
+                  <Text className="font-semibold text-midnight">Enviar interés</Text>
                 )}
               </Pressable>
             </>

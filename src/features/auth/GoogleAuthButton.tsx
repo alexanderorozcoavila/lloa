@@ -11,6 +11,7 @@ import {
   type GoogleAuthIntent,
   type GoogleRegistrationRole,
 } from '@/features/auth/googleOAuth';
+import { getUserFacingError } from '@/lib/errors';
 import { supabase } from '@/lib/supabase';
 
 type GoogleAuthButtonProps = {
@@ -100,9 +101,7 @@ export function GoogleAuthButton({
     } catch (error) {
       console.error('Google authentication failed.', error);
       setErrorMessage(
-        error instanceof Error
-          ? error.message
-          : 'No se pudo completar el acceso con Google. Inténtalo de nuevo.',
+        getUserFacingError(error, 'No se pudo completar el acceso con Google. Inténtalo de nuevo.'),
       );
     } finally {
       setSubmitting(false);

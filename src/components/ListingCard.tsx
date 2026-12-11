@@ -4,6 +4,7 @@ import { Image, Pressable, Text, View } from 'react-native';
 
 import { useAuth } from '@/features/auth/AuthProvider';
 import { toggleFavorite, type ListingWithMedia } from '@/features/listings/service';
+import { getUserFacingError } from '@/lib/errors';
 
 const typeLabels = {
   room: 'Habitación',
@@ -37,7 +38,7 @@ export function ListingCard({ listing, isFavorite = false, onFavoriteChange }: L
       setFavoriteState(nextState);
       onFavoriteChange?.(listing.id, nextState);
     } catch (error) {
-      setFavoriteError(error instanceof Error ? error.message : 'No se pudo actualizar el favorito.');
+      setFavoriteError(getUserFacingError(error, 'No se pudo actualizar el favorito.'));
     } finally {
       setSavingFavorite(false);
     }

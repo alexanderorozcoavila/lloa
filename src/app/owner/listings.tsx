@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { useAuth } from '@/features/auth/AuthProvider';
+import { BackButton } from '@/components/BackButton';
+import { getUserFacingError } from '@/lib/errors';
 import { getOwnerInquiryCounts, type OwnerInquiryCounts } from '@/features/messaging/service';
 import {
   getMyListings,
@@ -48,7 +50,7 @@ export default function OwnerListingsScreen() {
       setListings(myListings);
       setInquiryCounts(counts);
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'No se pudieron cargar tus alojamientos.');
+      setErrorMessage(getUserFacingError(error, 'No se pudieron cargar tus alojamientos.'));
     } finally {
       setLoading(false);
     }
@@ -77,7 +79,7 @@ export default function OwnerListingsScreen() {
     try {
       await enableRole('owner');
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'No se pudo activar el perfil propietario.');
+      setErrorMessage(getUserFacingError(error, 'No se pudo activar el perfil propietario.'));
     } finally {
       setSaving(false);
     }
@@ -97,7 +99,7 @@ export default function OwnerListingsScreen() {
         );
       }
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : 'No se pudo actualizar el alojamiento.');
+      setErrorMessage(getUserFacingError(error, 'No se pudo actualizar el alojamiento.'));
     } finally {
       setSaving(false);
     }
@@ -106,6 +108,7 @@ export default function OwnerListingsScreen() {
   if (authLoading) {
     return (
       <View className="flex-1 items-center justify-center bg-lloa-canvas">
+        <BackButton />
         <ActivityIndicator color="#0D9488" />
       </View>
     );
@@ -115,6 +118,7 @@ export default function OwnerListingsScreen() {
     return (
       <View className="flex-1 justify-center bg-lloa-canvas px-6">
         <View className="mx-auto w-full max-w-lg rounded-3xl bg-white p-6">
+          <BackButton />
           <Text className="text-2xl font-bold text-lloa-navy">Panel propietario</Text>
           <Text className="mt-3 leading-6 text-slate-600">
             Inicia sesión para gestionar tus alojamientos.
@@ -133,6 +137,7 @@ export default function OwnerListingsScreen() {
     return (
       <View className="flex-1 justify-center bg-lloa-canvas px-6">
         <View className="mx-auto w-full max-w-lg rounded-3xl bg-white p-6">
+          <BackButton />
           <Text className="text-2xl font-bold text-lloa-navy">Activa el modo propietario</Text>
           <Text className="mt-3 leading-6 text-slate-600">
             Activa este perfil para publicar y administrar tus alojamientos en Alcoy.
@@ -159,6 +164,7 @@ export default function OwnerListingsScreen() {
   return (
     <ScrollView className="flex-1 bg-lloa-canvas">
       <View className="mx-auto w-full max-w-3xl px-5 pb-12 pt-10">
+        <BackButton />
         <Text className="text-3xl font-bold text-lloa-navy">Panel propietario</Text>
         <Text className="mt-2 text-base text-slate-600">Gestiona tus alojamientos en un solo lugar.</Text>
 
@@ -183,7 +189,7 @@ export default function OwnerListingsScreen() {
 
         <Link
           href="/owner/publish"
-          className="mt-6 rounded-2xl bg-lloa-teal px-5 py-4 text-center text-base font-semibold text-white">
+          className="mt-6 rounded-2xl bg-volt px-5 py-4 text-center text-base font-semibold text-midnight">
           + Añadir nuevo alojamiento
         </Link>
 

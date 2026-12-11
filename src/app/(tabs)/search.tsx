@@ -1,9 +1,28 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import {
+  createElement,
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+import type { ChangeEvent, ClipboardEvent } from 'react';
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 
 import { ListingCard } from '@/components/ListingCard';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { normalizeSearchDate } from '@/lib/date';
+import { getUserFacingError } from '@/lib/errors';
 import {
   getUserFavoriteIds,
   searchPublicListings,
@@ -36,14 +55,15 @@ function isListingType(value: string | undefined): value is ListingType {
 
 function filtersFromDraft(draft: DraftFilters): ListingSearchFilters {
   const maxPrice = draft.maxPrice.trim() ? Number(draft.maxPrice) : undefined;
+  const availableFrom = normalizeSearchDate(draft.availableFrom);
   return {
-    city: draft.city.trim() || 'Alcoy',
+    ...(draft.city.trim() ? { city: draft.city.trim() } : {}),
     ...(draft.zone.trim() ? { zone: draft.zone.trim() } : {}),
     ...(draft.propertyType ? { property_type: draft.propertyType } : {}),
     ...(maxPrice !== undefined && Number.isFinite(maxPrice) ? { maxPrice } : {}),
     ...(draft.expenses !== 'all' ? { expensesIncluded: draft.expenses === 'included' } : {}),
     ...(draft.furnished !== 'all' ? { isFurnished: draft.furnished === 'yes' } : {}),
-    ...(draft.availableFrom ? { availableFrom: draft.availableFrom } : {}),
+    ...(availableFrom ? { availableFrom } : {}),
     sortBy: draft.sortBy,
   };
 }
@@ -77,23 +97,52 @@ export default function SearchScreen() {
     zone?: string | string[];
     property_type?: string | string[];
     maxPrice?: string | string[];
+    expenses?: string | string[];
+    furnished?: string | string[];
+    availableFrom?: string | string[];
+    sortBy?: string | string[];
   }>();
-  const initialType = firstParam(params.property_type);
-  const initialDraft: DraftFilters = {
-    city: firstParam(params.city) || 'Alcoy',
-    zone: firstParam(params.zone) || '',
-    propertyType: isListingType(initialType) ? initialType : '',
-    maxPrice: firstParam(params.maxPrice) || '',
-    expenses: 'all',
-    furnished: 'all',
-    availableFrom: '',
-    sortBy: 'newest',
-  };
+  const initialDraft = useMemo<DraftFilters>(() => {
+    const type = firstParam(params.property_type);
+    const requestedDate = firstParam(params.availableFrom) || '';
+    return {
+      city: firstParam(params.city) || '',
+      zone: firstParam(params.zone) || '',
+      propertyType: isListingType(type) ? type : '',
+      maxPrice: firstParam(params.maxPrice) || '',
+      expenses:
+        firstParam(params.expenses) === 'included' || firstParam(params.expenses) === 'extra'
+          ? (firstParam(params.expenses) as DraftFilters['expenses'])
+          : 'all',
+      furnished:
+        firstParam(params.furnished) === 'yes' || firstParam(params.furnished) === 'no'
+          ? (firstParam(params.furnished) as DraftFilters['furnished'])
+          : 'all',
+      availableFrom: normalizeSearchDate(requestedDate) ?? requestedDate,
+      sortBy:
+        firstParam(params.sortBy) === 'price_asc' || firstParam(params.sortBy) === 'price_desc'
+          ? (firstParam(params.sortBy) as DraftFilters['sortBy'])
+          : 'newest',
+    };
+  }, [
+    params.availableFrom,
+    params.city,
+    params.expenses,
+    params.furnished,
+    params.maxPrice,
+    params.property_type,
+    params.sortBy,
+    params.zone,
+  ]);
+  const isRequestedDateValid =
+    normalizeSearchDate(firstParam(params.availableFrom) || '') !== null;
   const [draft, setDraft] = useState(initialDraft);
-  const [filters, setFilters] = useState<ListingSearchFilters>(() => filtersFromDraft(initialDraft));
+  const filters = useMemo(() => filtersFromDraft(initialDraft), [initialDraft]);
   const [showFilters, setShowFilters] = useState(false);
   const [showMap, setShowMap] = useState(false);
-  const [filterError, setFilterError] = useState<string | null>(null);
+  const [filterError, setFilterError] = useState<string | null>(
+    isRequestedDateValid ? null : 'La fecha indicada no es válida. Usa AAAA-MM-DD o DD/MM/AAAA.',
+  );
   const [listings, setListings] = useState<ListingWithMedia[]>([]);
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [resultCount, setResultCount] = useState(0);
@@ -102,8 +151,33 @@ export default function SearchScreen() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (active) {
+        setDraft(initialDraft);
+        setFilterError(
+          isRequestedDateValid
+            ? null
+            : 'La fecha indicada no es válida. Usa AAAA-MM-DD o DD/MM/AAAA.',
+        );
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [initialDraft, isRequestedDateValid]);
+
   const loadPage = useCallback(
     async (pageToLoad: number, append: boolean) => {
+      if (!isRequestedDateValid) {
+        setErrorMessage('La fecha indicada no es válida. Usa AAAA-MM-DD o DD/MM/AAAA.');
+        setLoading(false);
+        setLoadingMore(false);
+        return;
+      }
+
       if (append) {
         setLoadingMore(true);
       } else {
@@ -127,15 +201,16 @@ export default function SearchScreen() {
         setResultCount(result.count);
         setPage(pageToLoad);
       } catch (error) {
-        setErrorMessage(
-          error instanceof Error ? error.message : 'No se pudieron cargar los alojamientos.',
-        );
+        setListings([]);
+        setResultCount(0);
+        setPage(0);
+        setErrorMessage(getUserFacingError(error, 'No se pudieron cargar los alojamientos.'));
       } finally {
         setLoading(false);
         setLoadingMore(false);
       }
     },
-    [filters, user],
+    [filters, isRequestedDateValid, user],
   );
 
   useEffect(() => {
@@ -156,13 +231,31 @@ export default function SearchScreen() {
       setFilterError('El presupuesto debe ser un importe igual o superior a 0.');
       return;
     }
+    const availableFrom = normalizeSearchDate(draft.availableFrom);
+    if (availableFrom === null) {
+      setFilterError('Introduce una fecha válida con formato AAAA-MM-DD o DD/MM/AAAA.');
+      return;
+    }
+
+    const validDraft = { ...draft, availableFrom };
     setFilterError(null);
-    setFilters(filtersFromDraft(draft));
+    setDraft(validDraft);
+    const queryParams = {
+      ...(validDraft.city.trim() ? { city: validDraft.city.trim() } : {}),
+      ...(validDraft.zone.trim() ? { zone: validDraft.zone.trim() } : {}),
+      ...(validDraft.propertyType ? { property_type: validDraft.propertyType } : {}),
+      ...(validDraft.maxPrice.trim() ? { maxPrice: validDraft.maxPrice.trim() } : {}),
+      ...(validDraft.expenses !== 'all' ? { expenses: validDraft.expenses } : {}),
+      ...(validDraft.furnished !== 'all' ? { furnished: validDraft.furnished } : {}),
+      ...(validDraft.availableFrom ? { availableFrom: validDraft.availableFrom } : {}),
+      ...(validDraft.sortBy !== 'newest' ? { sortBy: validDraft.sortBy } : {}),
+    };
+    router.replace({ pathname: '/search', params: queryParams });
     setShowFilters(false);
   };
   const clearFilters = () => {
     const reset: DraftFilters = {
-      city: 'Alcoy',
+      city: '',
       zone: '',
       propertyType: '',
       maxPrice: '',
@@ -173,7 +266,7 @@ export default function SearchScreen() {
     };
     setDraft(reset);
     setFilterError(null);
-    setFilters(filtersFromDraft(reset));
+    router.replace('/search');
   };
   const updateDraft = <K extends keyof DraftFilters>(key: K, value: DraftFilters[K]) => {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -184,7 +277,9 @@ export default function SearchScreen() {
       <View className="mx-auto w-full max-w-3xl px-5 pb-12 pt-10">
         <Text className="text-3xl font-bold text-lloa-navy">Buscar alojamiento</Text>
         <Text className="mt-2 text-base leading-6 text-slate-600">
-          Explora opciones disponibles en Alcoy y encuentra la que encaja contigo.
+          {filters.city?.trim()
+            ? `Explora opciones disponibles en ${filters.city.trim()} y encuentra la que encaja contigo.`
+            : 'Explora opciones disponibles y encuentra la que encaja contigo.'}
         </Text>
         <View className="mt-6 flex-row gap-2">
           <Pressable
@@ -290,13 +385,48 @@ export default function SearchScreen() {
               ))}
             </View>
             <Text className="mb-2 mt-4 font-medium text-lloa-navy">Disponible desde</Text>
-            <TextInput
-              accessibilityLabel="Disponible desde"
-              className="rounded-2xl border border-slate-200 px-4 py-3 text-slate-900"
-              onChangeText={(value) => updateDraft('availableFrom', value)}
-              placeholder="AAAA-MM-DD (opcional)"
-              value={draft.availableFrom}
-            />
+            {Platform.OS === 'web' ? (
+              createElement('input', {
+                type: 'date',
+                'aria-label': 'Disponible desde',
+                value: draft.availableFrom,
+                onChange: (event: ChangeEvent<HTMLInputElement>) =>
+                  updateDraft('availableFrom', event.currentTarget.value),
+                onPaste: (event: ClipboardEvent<HTMLInputElement>) => {
+                  const pasted = event.clipboardData.getData('text').trim();
+                  if (!pasted) {
+                    return;
+                  }
+                  event.preventDefault();
+                  const normalized = normalizeSearchDate(pasted);
+                  updateDraft('availableFrom', normalized ?? pasted);
+                  setFilterError(
+                    normalized === null
+                      ? 'Introduce una fecha válida con formato AAAA-MM-DD o DD/MM/AAAA.'
+                      : null,
+                  );
+                },
+                style: {
+                  boxSizing: 'border-box',
+                  width: '100%',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: 16,
+                  padding: '12px 16px',
+                  color: '#101428',
+                  backgroundColor: '#ffffff',
+                  fontFamily: 'Inter, system-ui, sans-serif',
+                  fontSize: 16,
+                },
+              })
+            ) : (
+              <TextInput
+                accessibilityLabel="Disponible desde"
+                className="rounded-2xl border border-slate-200 px-4 py-3 text-slate-900"
+                onChangeText={(value) => updateDraft('availableFrom', value)}
+                placeholder="AAAA-MM-DD o DD/MM/AAAA"
+                value={draft.availableFrom}
+              />
+            )}
             <Text className="mb-2 mt-4 font-medium text-lloa-navy">Ordenar por</Text>
             <View className="flex-row flex-wrap gap-2">
               {[
@@ -316,9 +446,9 @@ export default function SearchScreen() {
             <View className="mt-5 flex-row gap-3">
               <Pressable
                 accessibilityRole="button"
-                className="flex-1 rounded-2xl bg-lloa-teal px-4 py-3"
+                className="flex-1 rounded-2xl bg-volt px-4 py-3"
                 onPress={applyFilters}>
-                <Text className="text-center font-semibold text-white">Aplicar filtros</Text>
+                <Text className="text-center font-semibold text-midnight">Aplicar filtros</Text>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
@@ -330,9 +460,15 @@ export default function SearchScreen() {
           </View>
         ) : null}
 
-        <Text className="mb-4 mt-6 text-base font-semibold text-lloa-navy">
-          {loading ? 'Buscando alojamientos…' : `${resultCount} alojamientos encontrados`}
-        </Text>
+        {loading ? (
+          <Text className="mb-4 mt-6 text-base font-semibold text-lloa-navy">
+            Buscando alojamientos…
+          </Text>
+        ) : !errorMessage ? (
+          <Text className="mb-4 mt-6 text-base font-semibold text-lloa-navy">
+            {resultCount} alojamientos encontrados
+          </Text>
+        ) : null}
         {errorMessage ? (
           <View className="mb-4 rounded-2xl border border-red-100 bg-white p-5">
             <Text className="text-red-800">{errorMessage}</Text>

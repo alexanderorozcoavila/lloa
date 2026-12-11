@@ -6,10 +6,14 @@ module.exports = {
   theme: {
     extend: {
       colors: {
+        midnight: '#101428',
+        volt: '#C8F031',
+        papel: '#F6F4EE',
+        niebla: '#8C93B3',
         lloa: {
-          navy: '#0F2942',
-          teal: '#0D9488',
-          canvas: '#F8FAFC',
+          navy: '#101428',
+          teal: '#101428',
+          canvas: '#F6F4EE',
         },
       },
     },

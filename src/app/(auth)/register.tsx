@@ -1,4 +1,5 @@
 import { Link, router } from 'expo-router';
+import type { Href } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -12,6 +13,8 @@ import {
 import { GoogleAuthButton } from '@/features/auth/GoogleAuthButton';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { supabase } from '@/lib/supabase';
+import { BrandMark } from '@/components/BrandMark';
+import { typography } from '@/lib/theme';
 
 const roleOptions = [
   { value: 'student', label: 'Busco alojamiento' },
@@ -127,13 +130,13 @@ export default function RegisterScreen() {
             <Text className="mt-3 text-center leading-6 text-slate-600">
               {success.emailConfirmationRequired
                 ? `Hemos enviado un enlace de verificación a ${success.email}. Revisa tu bandeja de entrada (y la carpeta de spam) para activar tu cuenta.`
-                : `Tu cuenta está activa y la sesión se ha iniciado para ${success.email}. Ya puedes explorar LLOA.`}
+                : `Tu cuenta está activa y la sesión se ha iniciado para ${success.email}. Ya puedes explorar LSJ Campus Living.`}
             </Text>
             <Pressable
               accessibilityRole="button"
-              className="mt-7 min-h-14 w-full items-center justify-center rounded-2xl bg-lloa-teal px-5 py-4"
+              className="mt-7 min-h-14 w-full items-center justify-center rounded-2xl bg-volt px-5 py-4"
               onPress={() => router.replace('/(auth)/login')}>
-              <Text className="font-semibold text-white">Ir a iniciar sesión</Text>
+              <Text className="font-semibold text-midnight">Ir a iniciar sesión</Text>
             </Pressable>
             <Link href="/(tabs)" className="mt-5 py-2 font-semibold text-lloa-teal">
               Volver al inicio
@@ -147,11 +150,17 @@ export default function RegisterScreen() {
   return (
     <ScrollView className="flex-1 bg-lloa-canvas" keyboardShouldPersistTaps="handled">
       <View className="mx-auto w-full max-w-lg flex-1 px-6 py-10">
-        <Link href="/(tabs)" className="text-sm font-semibold text-lloa-teal">
-          LLOA · Alcoy
-        </Link>
+        <View className="flex-row items-center gap-3">
+          <BrandMark />
+          <View>
+            <Text className="text-lg font-bold text-midnight" style={{ fontFamily: typography.display }}>
+              LSJ Campus Living
+            </Text>
+            <Text className="text-xs text-slate-600">Tu familia lejos de casa</Text>
+          </View>
+        </View>
         <Text className="mt-7 text-3xl font-bold text-lloa-navy">Crea tu cuenta</Text>
-        <Text className="mt-2 text-base text-slate-600">Forma parte de la comunidad LLOA.</Text>
+        <Text className="mt-2 text-base text-slate-600">Forma parte de la comunidad LSJ.</Text>
 
         <Text className="mb-2 mt-7 font-medium text-lloa-navy">Nombre completo</Text>
         <TextInput
@@ -203,7 +212,7 @@ export default function RegisterScreen() {
           <Text className="mt-1 text-sm text-red-700">{fieldErrors.confirmPassword}</Text>
         ) : null}
 
-        <Text className="mb-3 mt-6 font-medium text-lloa-navy">¿Cómo quieres usar LLOA?</Text>
+        <Text className="mb-3 mt-6 font-medium text-lloa-navy">¿Cómo quieres usar LSJ?</Text>
         <View className="gap-2">
           {roleOptions.map(({ value, label }) => {
             const selected = values.initialRole === value;
@@ -221,27 +230,36 @@ export default function RegisterScreen() {
         </View>
         {fieldErrors.initialRole ? <Text className="mt-1 text-sm text-red-700">{fieldErrors.initialRole}</Text> : null}
 
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: values.acceptTerms }}
-          className="mt-5 flex-row items-start gap-3"
-          onPress={() => updateValue('acceptTerms', !values.acceptTerms)}>
-          <View className={`mt-0.5 h-5 w-5 rounded border ${values.acceptTerms ? 'border-lloa-teal bg-lloa-teal' : 'border-slate-400 bg-white'}`}>
-            {values.acceptTerms ? <Text className="text-center text-sm font-bold text-white">✓</Text> : null}
-          </View>
-          <Text className="flex-1 text-sm leading-5 text-slate-600">
-            Acepto las condiciones de uso y la política de privacidad.
-          </Text>
-        </Pressable>
+        <View className="mt-5 flex-row flex-wrap items-center gap-x-1 gap-y-2">
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityLabel="Acepto las condiciones de uso y la política de privacidad"
+            accessibilityState={{ checked: values.acceptTerms }}
+            className="mr-2"
+            onPress={() => updateValue('acceptTerms', !values.acceptTerms)}>
+            <View className={`h-5 w-5 rounded border ${values.acceptTerms ? 'border-lloa-teal bg-lloa-teal' : 'border-slate-400 bg-white'}`}>
+              {values.acceptTerms ? <Text className="text-center text-sm font-bold text-white">✓</Text> : null}
+            </View>
+          </Pressable>
+          <Text className="text-sm leading-5 text-slate-600">Acepto los </Text>
+          <Link href={'/legal/terms' as Href} className="text-sm font-semibold text-midnight">
+            Términos y condiciones
+          </Link>
+          <Text className="text-sm leading-5 text-slate-600"> y la </Text>
+          <Link href={'/legal/privacy' as Href} className="text-sm font-semibold text-midnight">
+            Política de privacidad
+          </Link>
+          <Text className="text-sm leading-5 text-slate-600">.</Text>
+        </View>
         {fieldErrors.acceptTerms ? <Text className="mt-1 text-sm text-red-700">{fieldErrors.acceptTerms}</Text> : null}
 
         {errorMessage ? <Text className="mt-4 text-sm text-red-700">{errorMessage}</Text> : null}
         <Pressable
           accessibilityRole="button"
-          className="mt-6 min-h-14 items-center justify-center rounded-2xl bg-lloa-teal px-5 py-4"
+          className="mt-6 min-h-14 items-center justify-center rounded-2xl bg-volt px-5 py-4"
           disabled={submitting}
           onPress={handleSubmit}>
-          {submitting ? <ActivityIndicator color="#FFFFFF" /> : <Text className="font-semibold text-white">Crear cuenta</Text>}
+          {submitting ? <ActivityIndicator color="#101428" /> : <Text className="font-semibold text-midnight">Crear cuenta</Text>}
         </Pressable>
         <View className="mt-5 flex-row items-center gap-3">
           <View className="h-px flex-1 bg-slate-200" />

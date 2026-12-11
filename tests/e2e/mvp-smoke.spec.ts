@@ -1,6 +1,49 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('smoke web MVP', () => {
+  test('un identificador inválido de alojamiento muestra un error amigable', async ({ page }) => {
+    await page.goto('/listings/prueba-123');
+    await expect(page.getByText('Alojamiento no encontrado', { exact: true })).toBeVisible();
+    await expect(page.getByText(/invalid input syntax|date\/time field value|postgres/i)).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Volver a la búsqueda' })).toBeVisible();
+  });
+
+  test('una ruta inexistente muestra la página 404 de LSJ en español', async ({ page }) => {
+    await page.goto('/ruta-inexistente');
+    await expect(page.getByText('Página no encontrada', { exact: true })).toBeVisible();
+    await expect(page.getByText('LSJ Campus Living', { exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Ir al buscador' })).toBeVisible();
+  });
+
+  test('limpiar filtros elimina los parámetros y permanecen limpios al recargar', async ({ page }) => {
+    await page.goto('/search?city=Valencia&zone=Centro&maxPrice=500&property_type=room');
+    await page.getByRole('button', { name: /Filtros de búsqueda/ }).click();
+    await page.getByRole('button', { name: 'Limpiar', exact: true }).click();
+    await expect(page).toHaveURL(/\/search$/);
+    await page.reload();
+    await page.getByRole('button', { name: /Filtros de búsqueda/ }).click();
+    await expect(page.getByLabel('Ciudad')).toHaveValue('');
+    await expect(page.getByLabel('Zona o barrio')).toHaveValue('');
+  });
+
+  test('las páginas legales públicas cargan sin iniciar sesión', async ({ page }) => {
+    await page.goto('/legal/terms');
+    await expect(page.getByText('Términos y condiciones', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText('Última actualización: [PENDIENTE DE REVISIÓN LEGAL]', { exact: true }),
+    ).toBeVisible();
+    await page.goto('/legal/privacy');
+    await expect(page.getByText('Política de privacidad', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText('Última actualización: [PENDIENTE DE REVISIÓN LEGAL]', { exact: true }),
+    ).toBeVisible();
+    await page.goto('/legal/cookies');
+    await expect(page.getByText('Política de cookies', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText('Última actualización: [PENDIENTE DE REVISIÓN LEGAL]', { exact: true }),
+    ).toBeVisible();
+  });
+
   test('un visitante busca en Alcoy, aplica un filtro y abre un anuncio', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByText('Un lugar para empezar tu etapa en Alcoy.', { exact: true }))
